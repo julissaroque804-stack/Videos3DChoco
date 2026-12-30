@@ -1,14 +1,7 @@
-
 name: Crear video cinematografico
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'video.py'
-      - 'guion.txt'
-      - 'audio.mp3'
-      - '.github/workflows/video.yml'
 
 permissions:
   contents: read
@@ -22,7 +15,7 @@ jobs:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
-      - name: Instalar herramientas y dependencias graficas
+      - name: Instalar herramientas y dependencias
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -55,13 +48,10 @@ jobs:
           tar -xf blender-4.2.3-linux-x64.tar.xz
           echo "$GITHUB_WORKSPACE/blender-4.2.3-linux-x64" >> "$GITHUB_PATH"
 
-      - name: Comprobar Blender
+      - name: Comprobar archivos
         run: |
           blender --version
           ffmpeg -version
-
-      - name: Comprobar archivos del proyecto
-        run: |
           test -f video.py
           test -f guion.txt
           test -f audio.mp3
@@ -88,6 +78,7 @@ jobs:
                       continue
 
                   parts = line.split("|", 4)
+
                   if len(parts) != 5:
                       continue
 
@@ -106,10 +97,10 @@ jobs:
           ffmpeg -y \
             -i /tmp/video_sin_audio.mp4 \
             -i audio.mp3 \
-            -vf "subtitles=subtitulos.srt" \
+            -vf "subtitles=subtitulos.srt,scale=720:1280:flags=lanczos" \
             -c:v libx264 \
             -preset veryfast \
-            -crf 20 \
+            -crf 18 \
             -pix_fmt yuv420p \
             -c:a aac \
             -b:a 192k \
