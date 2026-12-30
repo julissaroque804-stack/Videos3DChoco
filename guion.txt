@@ -1,9 +1,7 @@
-0|3.1|mano|rojo|Nunca le eche estas 3 cosas
-3.1|9.4|persona|rosado|La primera la hace casi toda mamá
-9.4|13.2|tubo|rojo|1. Crema dental: irrita
-13.2|18.5|cubo|amarillo|2. Mantequilla o aceite: no
-18.5|22|hielo|azul|3. Hielo: daña más la piel
-22|26.3|agua|azul|Agua corriente fresca, 20 minutos
-26.3|30.7|mano|rojo|Quite anillos y no reviente ampollas
-30.7|35.4|cruz|rojo|Grave, cara, manos o niños: urgencias
-35.4|37.96|corazon|rosado|Mándeselo a su mamá
+0|5|reloj|azul|¿Te despiertas antes de que suene tu alarma?
+5|10|cerebro|rosado|No siempre es una simple coincidencia.
+10|15|persona|amarillo|Tu cerebro tiene un reloj biológico interno.
+15|20|reloj|azul|Este ayuda a regular cuándo duermes y despiertas.
+20|26|ventana|amarillo|Si mantienes horarios parecidos, tu cuerpo puede anticiparlos.
+26|32|cerebro|rojo|Una hormona llamada cortisol también participa en ese proceso.
+32|38|persona|rosado|¿Y si tu cuerpo sabe cuándo despertar antes que tu alarma?
