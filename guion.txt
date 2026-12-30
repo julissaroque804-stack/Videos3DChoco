@@ -1,7 +1,8 @@
-0|5|reloj|azul|¿Te despiertas antes de que suene tu alarma?
-5|10|cerebro|rosado|No siempre es una simple coincidencia.
-10|15|persona|amarillo|Tu cerebro tiene un reloj biológico interno.
-15|20|reloj|azul|Este ayuda a regular cuándo duermes y despiertas.
-20|26|ventana|amarillo|Si mantienes horarios parecidos, tu cuerpo puede anticiparlos.
-26|32|cerebro|rojo|Una hormona llamada cortisol también participa en ese proceso.
-32|38|persona|rosado|¿Y si tu cuerpo sabe cuándo despertar antes que tu alarma?
+
+0|3|reloj|azul|¿Te despiertas antes de que suene tu alarma?
+3|6|cerebro|rosado|No siempre es una simple coincidencia.
+6|9|persona|amarillo|Tu cerebro tiene un reloj biológico interno.
+9|12|reloj|azul|Este ayuda a regular cuándo duermes y despiertas.
+12|15|ventana|amarillo|Si mantienes horarios parecidos, tu cuerpo puede anticiparlos.
+15|19|cerebro|rojo|Una hormona llamada cortisol también participa en ese proceso.
+19|22|persona|rosado|¿Y si tu cuerpo sabe cuándo despertar antes que tu alarma?
