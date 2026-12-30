@@ -1,11 +1,9 @@
 import bpy
 import math
-import os
-
 from mathutils import Vector
 
 # =====================================
-# CONFIGURACION GENERAL
+# CONFIGURACION
 # =====================================
 
 bpy.ops.object.select_all(action='SELECT')
@@ -16,22 +14,24 @@ scene.render.engine = 'BLENDER_EEVEE_NEXT'
 
 scene.render.resolution_x = 720
 scene.render.resolution_y = 1280
-scene.render.resolution_percentage = 100
+scene.render.resolution_percentage = 65
 scene.render.fps = 24
 scene.frame_start = 1
-scene.frame_end = 912
+scene.frame_end = 528
 
+# Optimizacion de render
+scene.eevee.taa_render_samples = 8
+scene.render.image_settings.color_mode = 'RGB'
 scene.render.image_settings.file_format = 'FFMPEG'
 scene.render.ffmpeg.format = 'MPEG4'
 scene.render.ffmpeg.codec = 'H264'
 scene.render.ffmpeg.constant_rate_factor = 'HIGH'
 scene.render.filepath = '/tmp/video_sin_audio.mp4'
 
-scene.world.color = (0.025, 0.035, 0.07)
-
-# Calidad visual
-scene.render.image_settings.color_mode = 'RGB'
+scene.render.film_transparent = False
 scene.view_settings.view_transform = 'AgX'
+
+scene.world.color = (0.025, 0.035, 0.07)
 
 # =====================================
 # MATERIALES
@@ -74,20 +74,22 @@ def cube(name, loc, scale, mat, bevel=0.08):
     obj = bpy.context.object
     obj.name = name
     obj.dimensions = scale
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bpy.ops.object.transform_apply(
+        location=False, rotation=False, scale=True
+    )
     obj.data.materials.append(mat)
 
     if bevel:
         mod = obj.modifiers.new("Bordes suaves", 'BEVEL')
         mod.width = bevel
-        mod.segments = 3
+        mod.segments = 2
         obj.modifiers.new("Normales", 'WEIGHTED_NORMAL')
 
     return obj
 
 def sphere(name, loc, scale, mat):
     bpy.ops.mesh.primitive_uv_sphere_add(
-        segments=48, ring_count=32, location=loc
+        segments=32, ring_count=20, location=loc
     )
     obj = bpy.context.object
     obj.name = name
@@ -98,7 +100,7 @@ def sphere(name, loc, scale, mat):
 
 def cylinder(name, loc, radius, depth, mat, rotation=(0, 0, 0)):
     bpy.ops.mesh.primitive_cylinder_add(
-        vertices=64,
+        vertices=48,
         radius=radius,
         depth=depth,
         location=loc,
@@ -107,9 +109,10 @@ def cylinder(name, loc, radius, depth, mat, rotation=(0, 0, 0)):
     obj = bpy.context.object
     obj.name = name
     obj.data.materials.append(mat)
+
     bevel = obj.modifiers.new("Bordes pulidos", 'BEVEL')
-    bevel.width = 0.035
-    bevel.segments = 3
+    bevel.width = 0.025
+    bevel.segments = 2
     obj.modifiers.new("Normales", 'WEIGHTED_NORMAL')
     return obj
 
@@ -124,15 +127,15 @@ cube("Pared izquierda", (-4.5, 0, 3), (0.25, 5, 6), navy)
 # Ventana
 cube("Marco ventana", (2.7, 2.32, 3.3), (2.5, 0.18, 2.4), gold)
 cube("Cristal ventana", (2.7, 2.20, 3.3), (2.25, 0.06, 2.15), blue)
-cube("Divisor ventana vertical", (2.7, 2.08, 3.3), (0.07, 0.1, 2.2), white)
-cube("Divisor ventana horizontal", (2.7, 2.08, 3.3), (2.2, 0.1, 0.07), white)
+cube("Divisor vertical", (2.7, 2.08, 3.3), (0.07, 0.1, 2.2), white)
+cube("Divisor horizontal", (2.7, 2.08, 3.3), (2.2, 0.1, 0.07), white)
 
 # Cama
 cube("Base cama", (0, -0.2, 0.45), (3.4, 4.1, 0.55), wood)
 cube("Colchon", (0, -0.2, 0.8), (3.3, 4.0, 0.35), white)
 cube("Almohada", (0, 1.1, 1.05), (1.5, 0.8, 0.28), pillow)
 
-# Personaje estilizado durmiendo
+# Personaje
 sphere("Cabeza personaje", (0, 1.0, 1.55), (0.52, 0.48, 0.48), skin)
 sphere("Cabello", (0, 1.12, 1.83), (0.53, 0.48, 0.24), black)
 cube("Cuerpo personaje", (0, -0.15, 1.25), (1.35, 2.2, 0.48), shirt)
@@ -142,7 +145,7 @@ cube("Ojo izquierdo", (-0.19, 0.54, 1.62), (0.15, 0.025, 0.025), black, 0.01)
 cube("Ojo derecho", (0.19, 0.54, 1.62), (0.15, 0.025, 0.025), black, 0.01)
 
 # =====================================
-# RELOJ DESPERTADOR
+# RELOJ
 # =====================================
 
 clock_x = -1.6
@@ -163,7 +166,6 @@ cylinder(
     (math.radians(90), 0, 0)
 )
 
-# Agujas
 hour = cube(
     "Aguja hora",
     (clock_x, clock_y - 0.25, clock_z + 0.12),
@@ -180,18 +182,17 @@ minute = cube(
 
 hour.keyframe_insert(data_path="rotation_euler", frame=1)
 hour.rotation_euler[1] = math.radians(-35)
-hour.keyframe_insert(data_path="rotation_euler", frame=912)
+hour.keyframe_insert(data_path="rotation_euler", frame=528)
 
 minute.keyframe_insert(data_path="rotation_euler", frame=1)
 minute.rotation_euler[1] = math.radians(360)
-minute.keyframe_insert(data_path="rotation_euler", frame=912)
+minute.keyframe_insert(data_path="rotation_euler", frame=528)
 
-# Campanas del reloj
 sphere("Campana izquierda", (clock_x - 0.48, clock_y, 2.75), (0.25, 0.25, 0.17), gold)
 sphere("Campana derecha", (clock_x + 0.48, clock_y, 2.75), (0.25, 0.25, 0.17), gold)
 
 # =====================================
-# LUCES CINEMATOGRAFICAS
+# ILUMINACION
 # =====================================
 
 def area_light(name, loc, power, color, size, target):
@@ -202,9 +203,11 @@ def area_light(name, loc, power, color, size, target):
     light.data.color = color
     light.data.shape = 'DISK'
     light.data.size = size
+
     light.rotation_euler = (
         Vector(target) - light.location
     ).to_track_quat('-Z', 'Y').to_euler()
+
     return light
 
 area_light("Luz principal", (1, -4, 6), 900, (0.65, 0.78, 1.0), 5, (0, 0, 1))
@@ -225,8 +228,6 @@ def point_camera(obj, target):
         Vector(target) - obj.location
     ).to_track_quat('-Z', 'Y').to_euler()
 
-point_camera(camera, (0, 0, 1.5))
-
 camera.location = (0, -9, 4.1)
 point_camera(camera, (0, 0, 1.5))
 camera.keyframe_insert(data_path="location", frame=1)
@@ -234,13 +235,13 @@ camera.keyframe_insert(data_path="rotation_euler", frame=1)
 
 camera.location = (-1.0, -7.5, 3.2)
 point_camera(camera, (-0.5, 0, 1.8))
-camera.keyframe_insert(data_path="location", frame=456)
-camera.keyframe_insert(data_path="rotation_euler", frame=456)
+camera.keyframe_insert(data_path="location", frame=264)
+camera.keyframe_insert(data_path="rotation_euler", frame=264)
 
 camera.location = (-2.3, -6.0, 2.8)
 point_camera(camera, (-1.5, -1.5, 2.0))
-camera.keyframe_insert(data_path="location", frame=912)
-camera.keyframe_insert(data_path="rotation_euler", frame=912)
+camera.keyframe_insert(data_path="location", frame=528)
+camera.keyframe_insert(data_path="rotation_euler", frame=528)
 
 # Interpolacion suave
 for obj in [camera, hour, minute]:
@@ -250,21 +251,19 @@ for obj in [camera, hour, minute]:
                 key.interpolation = 'BEZIER'
 
 # =====================================
-# EFECTOS Y RENDER
+# PROFUNDIDAD DE CAMPO
 # =====================================
 
-scene.render.image_settings.file_format = 'FFMPEG'
-scene.render.film_transparent = False
-scene.render.resolution_percentage = 100
+camera.data.dof.use_dof = True
+camera.data.dof.focus_object = hour
+camera.data.dof.aperture_fstop = 8.0
 
-scene.camera.data.dof.use_dof = True
-scene.camera.data.dof.focus_object = hour
-scene.camera.data.dof.aperture_fstop = 5.6
-
-scene.render.filepath = '/tmp/video_sin_audio.mp4'
+# =====================================
+# RENDER
+# =====================================
 
 scene.frame_set(1)
 
-print("INICIANDO RENDER CINEMATOGRAFICO...")
+print("INICIANDO RENDER OPTIMIZADO...")
 bpy.ops.render.render(animation=True)
 print("RENDER TERMINADO")
