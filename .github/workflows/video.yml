@@ -1,30 +1,70 @@
+
 name: Crear video cinematografico
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'video.py'
+      - 'guion.txt'
+      - 'audio.mp3'
+      - '.github/workflows/video.yml'
 
 permissions:
   contents: read
 
 jobs:
   render:
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
 
     steps:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
-      - name: Instalar herramientas
+      - name: Instalar herramientas y dependencias graficas
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg wget xz-utils
+          sudo apt-get install -y \
+            wget \
+            xz-utils \
+            ffmpeg \
+            libegl1 \
+            libgl1 \
+            libxrender1 \
+            libxext6 \
+            libsm6 \
+            libglib2.0-0 \
+            libxi6 \
+            libxkbcommon0 \
+            libdbus-1-3 \
+            libfontconfig1 \
+            libfreetype6 \
+            libxxf86vm1 \
+            libxfixes3 \
+            libx11-6 \
+            libxcb1 \
+            libxau6 \
+            libxdmcp6 \
+            libasound2 \
+            libpulse0
 
-      - name: Instalar Blender
+      - name: Instalar Blender 4.2.3
         run: |
-          wget https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
           tar -xf blender-4.2.3-linux-x64.tar.xz
-          echo "$PWD/blender-4.2.3-linux-x64" >> $GITHUB_PATH
+          echo "$GITHUB_WORKSPACE/blender-4.2.3-linux-x64" >> "$GITHUB_PATH"
+
+      - name: Comprobar Blender
+        run: |
+          blender --version
+          ffmpeg -version
+
+      - name: Comprobar archivos del proyecto
+        run: |
+          test -f video.py
+          test -f guion.txt
+          test -f audio.mp3
 
       - name: Renderizar animacion 3D
         run: |
@@ -33,30 +73,32 @@ jobs:
       - name: Crear subtitulos
         run: |
           python3 - <<'PY'
-          import os
+          def stamp(seconds):
+              hours = seconds // 3600
+              minutes = (seconds % 3600) // 60
+              secs = seconds % 60
+              return f"{hours:02}:{minutes:02}:{secs:02},000"
 
-          with open("guion.txt", encoding="utf-8") as f:
-              lines = f.readlines()
+          entries = []
 
-          def stamp(value):
-              ms = int(float(value) * 1000)
-              h = ms // 3600000
-              m = (ms % 3600000) // 60000
-              s = (ms % 60000) // 1000
-              ms = ms % 1000
-              return f"{h:02}:{m:02}:{s:02},{ms:03}"
+          with open("guion.txt", "r", encoding="utf-8") as file:
+              for line in file:
+                  line = line.strip()
+                  if not line:
+                      continue
 
-          with open("subtitulos.srt", "w", encoding="utf-8") as out:
-              index = 1
-              for line in lines:
-                  parts = line.strip().split("|")
+                  parts = line.split("|", 4)
                   if len(parts) != 5:
                       continue
-                  start, end, obj, color, caption = parts
-                  out.write(f"{index}\n")
-                  out.write(f"{stamp(start)} --> {stamp(end)}\n")
-                  out.write(caption + "\n\n")
-                  index += 1
+
+                  start, end, character, color, text = parts
+                  entries.append((int(start), int(end), text))
+
+          with open("subtitulos.srt", "w", encoding="utf-8") as file:
+              for number, (start, end, text) in enumerate(entries, 1):
+                  file.write(f"{number}\n")
+                  file.write(f"{stamp(start)} --> {stamp(end)}\n")
+                  file.write(f"{text}\n\n")
           PY
 
       - name: Agregar audio y subtitulos
@@ -64,15 +106,20 @@ jobs:
           ffmpeg -y \
             -i /tmp/video_sin_audio.mp4 \
             -i audio.mp3 \
-            -vf "subtitles=subtitulos.srt:force_style='FontName=Arial,FontSize=18,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=100'" \
-            -map 0:v:0 -map 1:a:0 \
-            -c:v libx264 -preset ultrafast -crf 23 \
-            -c:a aac -b:a 192k \
-            -shortest final.mp4
+            -vf "subtitles=subtitulos.srt" \
+            -c:v libx264 \
+            -preset veryfast \
+            -crf 20 \
+            -pix_fmt yuv420p \
+            -c:a aac \
+            -b:a 192k \
+            -shortest \
+            final.mp4
 
       - name: Guardar video final
         uses: actions/upload-artifact@v4
         with:
           name: video-final
           path: final.mp4
+          if-no-files-found: error
           retention-days: 7
