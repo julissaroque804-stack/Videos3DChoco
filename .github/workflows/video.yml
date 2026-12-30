@@ -1,60 +1,78 @@
-name: Video
+name: Crear video cinematografico
 
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   render:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    timeout-minutes: 360
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Instalar herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg wget xz-utils
 
       - name: Instalar Blender
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
-          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          wget https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
           tar -xf blender-4.2.3-linux-x64.tar.xz
+          echo "$PWD/blender-4.2.3-linux-x64" >> $GITHUB_PATH
 
-      - name: Renderizar
-        run: ./blender-4.2.3-linux-x64/blender -b --python-exit-code 1 -P video.py -- ${{ matrix.part }} 8
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: frames-${{ matrix.part }}
-          path: frames/
-
-  unir:
-    needs: render
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: frames-*
-          merge-multiple: true
-          path: frames
-
-      - name: Montar video
+      - name: Renderizar animacion 3D
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu
-          python3 - <<'EOF'
-          def t(s):
-              ms=int(float(s)*1000)
-              return f"{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}"
-          L=[l.strip().split("|",4) for l in open("guion.txt",encoding="utf-8") if l.strip()]
-          open("sub.srt","w",encoding="utf-8").write("".join(f"{i+1}\n{t(a)} --> {t(b)}\n{x}\n\n" for i,(a,b,_,_,x) in enumerate(L)))
-          EOF
-          ffmpeg -framerate 24 -i frames/%05d.png -i audio.mp3 -vf "scale=1080:1920:flags=lanczos,subtitles=sub.srt:force_style='FontName=DejaVu Sans,Bold=1,FontSize=14,Outline=2,Alignment=2,MarginV=50'" -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest final.mp4
+          blender -b -t 2 --python video.py
 
-      - uses: actions/upload-artifact@v4
+      - name: Crear subtitulos
+        run: |
+          python3 - <<'PY'
+          import os
+
+          with open("guion.txt", encoding="utf-8") as f:
+              lines = f.readlines()
+
+          def stamp(value):
+              ms = int(float(value) * 1000)
+              h = ms // 3600000
+              m = (ms % 3600000) // 60000
+              s = (ms % 60000) // 1000
+              ms = ms % 1000
+              return f"{h:02}:{m:02}:{s:02},{ms:03}"
+
+          with open("subtitulos.srt", "w", encoding="utf-8") as out:
+              index = 1
+              for line in lines:
+                  parts = line.strip().split("|")
+                  if len(parts) != 5:
+                      continue
+                  start, end, obj, color, caption = parts
+                  out.write(f"{index}\n")
+                  out.write(f"{stamp(start)} --> {stamp(end)}\n")
+                  out.write(caption + "\n\n")
+                  index += 1
+          PY
+
+      - name: Agregar audio y subtitulos
+        run: |
+          ffmpeg -y \
+            -i /tmp/video_sin_audio.mp4 \
+            -i audio.mp3 \
+            -vf "subtitles=subtitulos.srt:force_style='FontName=Arial,FontSize=18,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=100'" \
+            -map 0:v:0 -map 1:a:0 \
+            -c:v libx264 -preset ultrafast -crf 23 \
+            -c:a aac -b:a 192k \
+            -shortest final.mp4
+
+      - name: Guardar video final
+        uses: actions/upload-artifact@v4
         with:
           name: video-final
           path: final.mp4
+          retention-days: 7
